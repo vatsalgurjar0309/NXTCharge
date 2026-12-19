@@ -48,6 +48,24 @@ async function verifyGoogleIdToken(idToken: string, clientId: string) {
   };
 }
 
+function resolveRequestOrigin(req: import("express").Request): string {
+  if (process.env.VERCEL) {
+    const host = req.get("x-forwarded-host")?.split(",")[0]?.trim() || req.get("host")?.trim();
+    if (host) {
+      const proto = req.get("x-forwarded-proto")?.split(",")[0]?.trim() || req.protocol || "https";
+      return `${proto}://${host}`;
+    }
+  }
+  return req.appConfig.appOrigin;
+}
+
+function resolveGoogleRedirectUri(req: import("express").Request, origin: string): string {
+  if (process.env.VERCEL && !process.env.GOOGLE_REDIRECT_URI) {
+    return `${origin.replace(/\/$/, "")}/api/auth/google/callback`;
+  }
+  return req.appConfig.googleRedirectUri;
+}
+
 async function issueSession(
   req: import("express").Request,
   res: import("express").Response,
@@ -73,7 +91,7 @@ async function issueSession(
   const tokenHash = hashToken(raw, req.appConfig.sessionPepper);
   const expiresAt = new Date(expiresAtMs).toISOString();
   await req.db.createSession(tokenHash, user.id, expiresAt);
-  setSessionCookie(res, raw, req.appConfig.appOrigin);
+  setSessionCookie(res, raw, resolveRequestOrigin(req));
 }
 
 router.get("/me", (req, res) => {
@@ -146,7 +164,7 @@ router.delete("/me", requireAuth, async (req, res) => {
   }
 
   await req.db.deleteUser(user.id);
-  clearSessionCookie(res, req.appConfig.appOrigin);
+  clearSessionCookie(res, resolveRequestOrigin(req));
   res.json({ ok: true });
 });
 
@@ -159,6 +177,7 @@ router.get("/auth/providers", (req, res) => {
 });
 
 async function handleGoogleStart(req: import("express").Request, res: import("express").Response) {
+  const origin = resolveRequestOrigin(req);
   const rawRole = (req.query.role ?? req.body?.role ?? "driver") as string;
   const parsed = z.enum(["driver", "host"]).safeParse(rawRole);
   if (!parsed.success) {
@@ -166,7 +185,7 @@ async function handleGoogleStart(req: import("express").Request, res: import("ex
     return;
   }
   if (!req.appConfig.googleClientId || !req.appConfig.googleClientSecret) {
-    res.redirect(`${req.appConfig.appOrigin}/login?auth_error=oauth_failed`);
+    res.redirect(`${origin}/login?auth_error=oauth_failed`);
     return;
   }
 
@@ -185,7 +204,7 @@ async function handleGoogleStart(req: import("express").Request, res: import("ex
     {
       httpOnly: true,
       sameSite: "lax",
-      secure: req.appConfig.appOrigin.startsWith("https://"),
+      secure: origin.startsWith("https://"),
       path: "/",
       maxAge: 10 * 60_000,
     },
@@ -193,7 +212,7 @@ async function handleGoogleStart(req: import("express").Request, res: import("ex
 
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   url.searchParams.set("client_id", req.appConfig.googleClientId);
-  url.searchParams.set("redirect_uri", req.appConfig.googleRedirectUri);
+  url.searchParams.set("redirect_uri", resolveGoogleRedirectUri(req, origin));
   url.searchParams.set("response_type", "code");
   url.searchParams.set("scope", "openid email profile");
   url.searchParams.set("state", state);
@@ -255,7 +274,8 @@ async function upsertGoogleUser(
 }
 
 router.get("/auth/google/callback", async (req, res) => {
-  const origin = req.appConfig.appOrigin;
+  const origin = resolveRequestOrigin(req);
+  const redirectUri = resolveGoogleRedirectUri(req, origin);
   if (req.query.error) {
     res.redirect(`${origin}/login?auth_error=access_denied`);
     return;
@@ -309,7 +329,7 @@ router.get("/auth/google/callback", async (req, res) => {
         code,
         client_id: req.appConfig.googleClientId,
         client_secret: req.appConfig.googleClientSecret,
-        redirect_uri: req.appConfig.googleRedirectUri,
+        redirect_uri: redirectUri,
         grant_type: "authorization_code",
         code_verifier: saved.verifier,
       }),
@@ -469,7 +489,7 @@ router.post("/auth/logout", requireAuth, async (req, res) => {
   if (req.sessionTokenHash) {
     await req.db.deleteSession(req.sessionTokenHash);
   }
-  clearSessionCookie(res, req.appConfig.appOrigin);
+  clearSessionCookie(res, resolveRequestOrigin(req));
   res.json({ ok: true });
 });
 
