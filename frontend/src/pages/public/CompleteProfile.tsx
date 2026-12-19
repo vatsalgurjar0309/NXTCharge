@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import * as authApi from "../../api/auth";
 import { useAuth } from "../../auth/AuthContext";
@@ -6,7 +6,7 @@ import { homeForRole } from "../../auth/RequireRole";
 import { useToast } from "../../components/Toast";
 
 export default function CompleteProfile() {
-  const { user, setUser } = useAuth();
+  const { user, loading, setUser } = useAuth();
   const navigate = useNavigate();
   const { push } = useToast();
   const [phone, setPhone] = useState(user?.phone || "");
@@ -15,6 +15,22 @@ export default function CompleteProfile() {
   );
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    if (user.phone) setPhone(user.phone);
+    if (user.role === "host" || user.role === "driver") setRole(user.role);
+  }, [user]);
+
+  if (loading) {
+    return (
+      <div className="auth-wrap">
+        <div className="card">
+          <div className="empty">Loading your profile…</div>
+        </div>
+      </div>
+    );
+  }
 
   if (!user) return <Navigate to="/login" replace />;
 

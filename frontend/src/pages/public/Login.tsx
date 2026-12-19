@@ -121,7 +121,9 @@ export default function Login() {
           type="button"
           className="btn"
           onClick={() => {
-            window.location.href = authApi.getGoogleAuthUrl("driver");
+            window.location.href = authApi.getGoogleAuthUrl(
+              roleHint === "host" ? "host" : "driver",
+            );
           }}
         >
           <GoogleIcon />

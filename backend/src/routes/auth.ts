@@ -137,6 +137,9 @@ router.patch("/me", requireAuth, async (req, res) => {
     res.status(404).json({ error: "Account not found." });
     return;
   }
+  if (process.env.VERCEL && req.db.mode === "sqlite") {
+    await issueSession(req, res, updated);
+  }
   res.json({ user: toSessionUser(updated) });
 });
 
@@ -335,11 +338,14 @@ router.get("/auth/google/callback", async (req, res) => {
       }),
     });
     if (!tokenRes.ok) {
+      const detail = await tokenRes.text().catch(() => "");
+      console.error("[oauth] token exchange failed:", tokenRes.status, detail.slice(0, 300));
       res.redirect(`${origin}/login?auth_error=oauth_failed`);
       return;
     }
     const tokenJson = (await tokenRes.json()) as { id_token?: string };
     if (!tokenJson.id_token) {
+      console.error("[oauth] token response missing id_token");
       res.redirect(`${origin}/login?auth_error=oauth_failed`);
       return;
     }
@@ -356,7 +362,8 @@ router.get("/auth/google/callback", async (req, res) => {
     }
     const target = result.user.role === "host" ? "/host" : result.user.role === "admin" ? "/admin" : "/driver/discover";
     res.redirect(302, `${origin}${target}`);
-  } catch {
+  } catch (err) {
+    console.error("[oauth] callback error:", err instanceof Error ? err.message : String(err));
     res.redirect(`${origin}/login?auth_error=oauth_failed`);
   }
 });
