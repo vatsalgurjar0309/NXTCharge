@@ -1,0 +1,24 @@
+{
+  "name": "nxtcharge-project",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "NXTCharge - Community-driven EV charging network",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "concurrently -k \"npm run dev --workspace=backend\" \"npm run dev --workspace=frontend\"",
+    "build": "npm run build --workspace=backend && npm run build --workspace=frontend",
+    "start": "npm run start --workspace=backend",
+    "test": "npm run test --workspace=backend",
+    "admin:create": "npm run admin:create --workspace=backend",
+    "test:browser": "playwright test",
+    "test:fixtures": "npm run test:fixtures --workspace=backend"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "concurrently": "10.1.0"
+  }
+}

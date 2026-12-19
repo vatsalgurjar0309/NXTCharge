@@ -1,0 +1,21 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "name": "Central & West" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [[72.5, 23.0], [75.88, 22.72], [79.08, 21.14]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "name": "North-South Corridor" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [[77.20, 28.61], [78.48, 17.38], [77.59, 12.97]]
+      }
+    }
+  ]
+}

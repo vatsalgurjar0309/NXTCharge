@@ -1,0 +1,204 @@
+.india-map-shell {
+  position: relative;
+  width: 100%;
+  height: 430px;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  background: #e9e7e0;
+}
+
+.india-map-shell .maplibregl-map,
+.picker-map-shell .maplibregl-map,
+.charger-3d-shell .maplibregl-map {
+  width: 100%;
+  height: 100%;
+}
+
+.picker-map-shell {
+  position: relative;
+  width: 100%;
+  height: 230px;
+  border-radius: var(--radius-inner);
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  background: #e9e7e0;
+}
+
+.charger-3d-shell {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  background: #e9e7e0;
+}
+
+.map-overlay-top {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.map-overlay-top > * {
+  pointer-events: auto;
+}
+
+.map-pin {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: var(--orange);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.map-pin.solar {
+  background: var(--lime);
+  color: var(--ink);
+}
+
+.map-pin.selected {
+  transform: scale(1.22);
+  outline: 3px solid var(--cobalt);
+}
+
+.pin-3d-beacon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pin-3d-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--ink);
+  background: var(--orange);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pin-3d-head.solar {
+  background: var(--lime);
+  color: var(--ink);
+}
+
+.pin-3d-stem {
+  width: 3px;
+  height: 18px;
+  background: var(--ink);
+}
+
+.map-popup-card {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  right: 52px;
+  max-width: 520px;
+  z-index: 6;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-inner);
+  padding: 10px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.user-loc-pin {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--cobalt);
+  border: 3px solid #ffffff;
+  outline: 3px solid rgba(36, 86, 240, 0.35);
+}
+
+.geo-suggestions {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-inner);
+  background: var(--surface);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.geo-suggestion-btn {
+  width: 100%;
+  text-align: left;
+  padding: 9px 12px;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.geo-suggestion-btn:last-child {
+  border-bottom: none;
+}
+
+.geo-suggestion-btn:hover {
+  background: var(--soft);
+}
+
+.map-fallback-attrib {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  z-index: 5;
+  background: rgba(251, 250, 246, 0.9);
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  color: var(--ink);
+}
+
+.filter-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: var(--gap);
+  align-items: end;
+}
+
+.mobile-filter-toggle {
+  display: none;
+}
+
+@media (max-width: 680px) {
+  .india-map-shell {
+    height: 300px;
+  }
+
+  .map-popup-card {
+    right: 12px;
+  }
+
+  .mobile-filter-toggle {
+    display: inline-flex;
+  }
+
+  .filter-bar.collapsed-mobile {
+    display: none;
+  }
+}
