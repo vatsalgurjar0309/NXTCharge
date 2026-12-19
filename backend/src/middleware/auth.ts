@@ -1,7 +1,18 @@
 import type { NextFunction, Request, Response } from "express";
-import { toSessionUser } from "../db/types.ts";
-import { hashToken } from "../lib/crypto.ts";
+import { toSessionUser, type DbUserRow } from "../db/types.ts";
+import { hashToken, verifyJsonCookie } from "../lib/crypto.ts";
 import type { Role } from "../types.ts";
+
+export interface ServerlessSessionPayload {
+  uid: string;
+  name: string;
+  email: string | null;
+  role: Role;
+  auth_provider: "local" | "google";
+  city: string;
+  exp: number;
+  jti: string;
+}
 
 export const SESSION_COOKIE = "nxt_session";
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -37,6 +48,44 @@ export async function sessionMiddleware(req: Request, res: Response, next: NextF
   const tokenHash = hashToken(token, req.appConfig.sessionPepper);
   const session = await req.db.getSession(tokenHash);
   if (!session) {
+    // Vercel serverless /tmp SQLite fallback isn't shared across containers;
+    // verify signed cookie fallback so sessions survive container switches until Supabase is active.
+    if (process.env.VERCEL && req.db.mode === "sqlite") {
+      const signed = verifyJsonCookie<ServerlessSessionPayload>(token, req.appConfig.sessionPepper);
+      if (signed && signed.exp > Date.now()) {
+        let user = await req.db.getUserById(signed.uid);
+        if (!user) {
+          const stub: DbUserRow = {
+            id: signed.uid,
+            name: signed.name,
+            email: signed.email,
+            username: null,
+            phone: null,
+            password_hash: null,
+            google_id: null,
+            avatar_url: null,
+            auth_provider: signed.auth_provider,
+            role: signed.role,
+            verification_status: "unverified",
+            suspended: 0,
+            city: signed.city || "Indore",
+            created_at: new Date().toISOString(),
+          };
+          try {
+            await req.db.insertUser(stub);
+            user = stub;
+          } catch {
+            user = await req.db.getUserById(signed.uid);
+          }
+        }
+        if (user && !user.suspended) {
+          req.user = toSessionUser(user);
+          req.sessionTokenHash = tokenHash;
+          next();
+          return;
+        }
+      }
+    }
     clearSessionCookie(res, req.appConfig.appOrigin);
     next();
     return;

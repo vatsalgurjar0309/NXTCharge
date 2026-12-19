@@ -29,6 +29,21 @@ export function verifySignedState(signed: string, secret: string): string | null
   return payload;
 }
 
+export function signJsonCookie<T>(data: T, secret: string): string {
+  const encoded = Buffer.from(JSON.stringify(data), "utf8").toString("base64url");
+  return signState(encoded, secret);
+}
+
+export function verifyJsonCookie<T>(signed: string, secret: string): T | null {
+  const encoded = verifySignedState(signed, secret);
+  if (!encoded) return null;
+  try {
+    return JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as T;
+  } catch {
+    return null;
+  }
+}
+
 export function normalizeIndianPhone(raw: string): string | null {
   const digits = raw.replace(/[\s-]/g, "");
   if (/^\+91[6-9]\d{9}$/.test(digits)) return digits;

@@ -8,14 +8,15 @@ import {
   normalizeIndianPhone,
   pkceChallenge,
   randomToken,
-  signState,
-  verifySignedState,
+  signJsonCookie,
+  verifyJsonCookie,
 } from "../lib/crypto.ts";
 import { hashPassword, verifyPassword } from "../lib/password.ts";
 import {
   clearSessionCookie,
   requireAuth,
   setSessionCookie,
+  type ServerlessSessionPayload,
 } from "../middleware/auth.ts";
 import { parseBody } from "../middleware/errors.ts";
 import {
@@ -52,9 +53,25 @@ async function issueSession(
   res: import("express").Response,
   user: DbUserRow,
 ) {
-  const raw = randomToken(32);
+  const expiresAtMs = Date.now() + SESSION_TTL_MS;
+  const raw =
+    process.env.VERCEL && req.db.mode === "sqlite"
+      ? signJsonCookie<ServerlessSessionPayload>(
+          {
+            uid: user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            auth_provider: user.auth_provider,
+            city: user.city,
+            exp: expiresAtMs,
+            jti: randomToken(16),
+          },
+          req.appConfig.sessionPepper,
+        )
+      : randomToken(32);
   const tokenHash = hashToken(raw, req.appConfig.sessionPepper);
-  const expiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString();
+  const expiresAt = new Date(expiresAtMs).toISOString();
   await req.db.createSession(tokenHash, user.id, expiresAt);
   setSessionCookie(res, raw, req.appConfig.appOrigin);
 }
@@ -155,15 +172,24 @@ async function handleGoogleStart(req: import("express").Request, res: import("ex
 
   const state = randomToken(24);
   const verifier = randomToken(32);
-  const expiresAt = new Date(Date.now() + 10 * 60_000).toISOString();
+  const expiresAtMs = Date.now() + 10 * 60_000;
+  const expiresAt = new Date(expiresAtMs).toISOString();
   await req.db.saveOauthState(state, parsed.data, verifier, expiresAt);
 
-  res.cookie(OAUTH_COOKIE, signState(state, req.appConfig.sessionPepper), {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: 10 * 60_000,
-  });
+  res.cookie(
+    OAUTH_COOKIE,
+    signJsonCookie(
+      { state, role: parsed.data, verifier, exp: expiresAtMs },
+      req.appConfig.sessionPepper,
+    ),
+    {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: req.appConfig.appOrigin.startsWith("https://"),
+      path: "/",
+      maxAge: 10 * 60_000,
+    },
+  );
 
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   url.searchParams.set("client_id", req.appConfig.googleClientId);
@@ -238,15 +264,38 @@ router.get("/auth/google/callback", async (req, res) => {
   const state = String(req.query.state || "");
   const code = String(req.query.code || "");
   const rawCookie = String(req.cookies?.[OAUTH_COOKIE] || "");
-  res.clearCookie(OAUTH_COOKIE, { path: "/" });
+  res.clearCookie(OAUTH_COOKIE, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: origin.startsWith("https://"),
+    path: "/",
+  });
 
-  const verifiedState = verifySignedState(rawCookie, req.appConfig.sessionPepper);
-  if (!state || !code || !verifiedState || verifiedState !== state) {
+  const verifiedCookie = verifyJsonCookie<{
+    state: string;
+    role: "driver" | "host";
+    verifier: string;
+    exp: number;
+  }>(rawCookie, req.appConfig.sessionPepper);
+  if (
+    !state ||
+    !code ||
+    !verifiedCookie ||
+    verifiedCookie.state !== state ||
+    verifiedCookie.exp <= Date.now()
+  ) {
     res.redirect(`${origin}/login?auth_error=invalid_state`);
     return;
   }
 
-  const saved = await req.db.consumeOauthState(state);
+  let saved = await req.db.consumeOauthState(state);
+  if (!saved && process.env.VERCEL && req.db.mode === "sqlite") {
+    saved = {
+      role: verifiedCookie.role,
+      verifier: verifiedCookie.verifier,
+      expires_at: new Date(verifiedCookie.exp).toISOString(),
+    };
+  }
   if (!saved || Date.parse(saved.expires_at) <= Date.now()) {
     res.redirect(`${origin}/login?auth_error=invalid_state`);
     return;
