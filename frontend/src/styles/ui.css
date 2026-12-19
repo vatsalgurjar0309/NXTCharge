@@ -576,3 +576,32 @@ tr:last-child td {
   flex-direction: column;
   gap: 8px;
 }
+
+.camera-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: var(--ink);
+  border-radius: var(--radius-inner);
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+}
+
+.camera-media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.camera-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--surface);
+  font-size: 13px;
+  font-weight: 600;
+  background: rgba(14, 14, 12, 0.55);
+}
