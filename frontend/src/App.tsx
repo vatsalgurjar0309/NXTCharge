@@ -12,6 +12,7 @@ const Home = lazy(() => import("./pages/public/Home"));
 const Explore = lazy(() => import("./pages/public/Explore"));
 const Safety = lazy(() => import("./pages/public/Safety"));
 const Support = lazy(() => import("./pages/public/Support"));
+const Privacy = lazy(() => import("./pages/public/Privacy"));
 const Login = lazy(() => import("./pages/public/Login"));
 const RegisterDriver = lazy(() => import("./pages/public/RegisterDriver"));
 const RegisterHost = lazy(() => import("./pages/public/RegisterHost"));
@@ -53,6 +54,7 @@ export default function App() {
             <Route path="/explore" element={<Explore />} />
             <Route path="/safety" element={<Safety />} />
             <Route path="/support" element={<Support />} />
+            <Route path="/privacy" element={<Privacy />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register/driver" element={<RegisterDriver />} />
             <Route path="/register/host" element={<RegisterHost />} />

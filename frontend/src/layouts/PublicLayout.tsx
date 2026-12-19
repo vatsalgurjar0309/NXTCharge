@@ -21,6 +21,7 @@ export default function PublicLayout() {
             <NavLink to="/explore">Explore</NavLink>
             <NavLink to="/safety">Safety</NavLink>
             <NavLink to="/support">Support</NavLink>
+            <NavLink to="/privacy">Privacy</NavLink>
             {user && (
               <Link to={homeForRole(user.role)} className="btn btn-dark btn-sm">
                 Open {user.role} portal
@@ -40,7 +41,8 @@ export default function PublicLayout() {
             <strong>NXTCharge</strong> — Turn Homes into Charging Hubs (Team EvolveX).
           </div>
           <div>
-            Software coordination platform only · Demo payments &amp; KYC.
+            Software coordination platform only · Demo payments &amp; KYC ·{" "}
+            <Link to="/privacy">Privacy Policy</Link>
           </div>
         </div>
       </footer>
