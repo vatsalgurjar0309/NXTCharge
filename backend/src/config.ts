@@ -8,7 +8,19 @@ const rootEnv = path.resolve(__dirname, "../../.env");
 dotenv.config({ path: rootEnv });
 
 export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
-  const appOrigin = overrides.appOrigin ?? process.env.APP_ORIGIN ?? "http://localhost:5173";
+  const inferredVercelOrigin = process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : "";
+  const appOrigin =
+    overrides.appOrigin ?? (process.env.APP_ORIGIN || inferredVercelOrigin || "http://localhost:5173");
+  const defaultLocalDb = process.env.VERCEL
+    ? "/tmp/nxtcharge-local.db"
+    : path.resolve(__dirname, "..", "..", "./data/chargeghar-local.db");
+  const resolvedLocalDb = process.env.LOCAL_DB_PATH
+    ? path.resolve(__dirname, "..", "..", process.env.LOCAL_DB_PATH)
+    : defaultLocalDb;
   return {
     port: overrides.port ?? Number(process.env.PORT || 3001),
     appOrigin,
@@ -23,9 +35,7 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
       overrides.sessionPepper ??
       process.env.SESSION_PEPPER ??
       "dev-only-change-before-deploy-32chars",
-    localDbPath:
-      overrides.localDbPath ??
-      path.resolve(__dirname, "..", "..", process.env.LOCAL_DB_PATH || "./data/chargeghar-local.db"),
+    localDbPath: overrides.localDbPath ?? resolvedLocalDb,
     googleClientId: overrides.googleClientId ?? process.env.GOOGLE_CLIENT_ID ?? "",
     googleClientSecret: overrides.googleClientSecret ?? process.env.GOOGLE_CLIENT_SECRET ?? "",
     googleRedirectUri:

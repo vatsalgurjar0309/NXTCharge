@@ -43,7 +43,9 @@ export class SupabaseStore implements DbClient {
     this.sb = createClient(supabaseUrl, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
-    this.fallbackDir = path.resolve(process.cwd(), "data/uploads");
+    this.fallbackDir = process.env.VERCEL
+      ? "/tmp/nxtcharge-uploads"
+      : path.resolve(process.cwd(), "data/uploads");
     fs.mkdirSync(this.fallbackDir, { recursive: true });
   }
 

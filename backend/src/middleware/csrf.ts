@@ -15,7 +15,10 @@ export function csrfMiddleware(req: Request, res: Response, next: NextFunction) 
   }
 
   const origin = req.get("origin");
-  if (origin && origin !== req.appConfig.appOrigin) {
+  const host = req.get("x-forwarded-host") || req.get("host");
+  const proto = req.get("x-forwarded-proto")?.split(",")[0]?.trim() || req.protocol || "https";
+  const sameHostOrigin = host ? `${proto}://${host}` : "";
+  if (origin && origin !== req.appConfig.appOrigin && origin !== sameHostOrigin) {
     res.status(403).json({ error: "Invalid request origin." });
     return;
   }
